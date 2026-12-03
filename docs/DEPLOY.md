@@ -13,8 +13,12 @@ No build step, no npm dependencies, no server-side code, no environment variable
 
 ## Live site
 
-- GitHub Pages: <https://rejson59.github.io/skills-library/>
-- Vercel: see the deployment panel of the `skills-library` project
+- Vercel (current): <https://skills-library-omega.vercel.app/>
+- GitHub Pages (after merge to `main`): <https://rejson59.github.io/skills-library/>
+
+The `github-pages` environment only allows deployments from `main`, so the Pages
+URL stays a 404 until this branch is merged. The included
+[`pages.yml`](../.github/workflows/pages.yml) then publishes automatically.
 
 ## Local / live preview
 

@@ -2,7 +2,7 @@
 
 **Otwarty, powtarzalny katalog najlepszych open-source'owych skilli agentowych (`SKILL.md`) z GitHuba + szybka, dwujęzyczna strona, żeby naprawdę ich używać w swoim agencie AI.**
 
-[🌐 **Strona na żywo**](https://rejson59.github.io/skills-library/) · [🇬🇧 English version](README.md) · [📄 Pełny katalog](CATALOG.md) · [🤖 llms.txt](llms.txt) · [📊 JSON API](data/catalog.json) · [📖 Instalacja](docs/INSTALL.md)
+[🌐 **Strona na żywo**](https://skills-library-omega.vercel.app/) · [🇬🇧 English version](README.md) · [📄 Pełny katalog](CATALOG.md) · [🤖 llms.txt](llms.txt) · [📊 JSON API](data/catalog.json) · [📖 Instalacja](docs/INSTALL.md)
 
 ---
 
@@ -43,7 +43,7 @@ Skills Library rozwiązuje ten problem:
 # 1. Uruchom stronę lokalnie (bez npm install i bez builda)
 npm run dev        # python3 -m http.server 4173 --bind 0.0.0.0
 # otwórz http://localhost:4173 — albo wejdź na stronę na żywo:
-# https://rejson59.github.io/skills-library/
+# https://skills-library-omega.vercel.app/
 
 # 2. Zainstaluj jeden skill
 npx skills add https://github.com/anthropics/skills/tree/main/skills/pdf

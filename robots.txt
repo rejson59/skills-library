@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://rejson59.github.io/skills-library/sitemap.xml
+Sitemap: https://skills-library-omega.vercel.app/sitemap.xml

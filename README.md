@@ -2,7 +2,7 @@
 
 **The open, reproducible index of the best open-source Agent Skills (`SKILL.md`) on GitHub — plus a fast, bilingual website to actually use them in your AI agents.**
 
-[🌐 **Live site**](https://rejson59.github.io/skills-library/) · [🇵🇱 Wersja po polsku](README.pl.md) · [📄 Full catalog](CATALOG.md) · [🤖 llms.txt](llms.txt) · [📊 JSON API](data/catalog.json) · [📖 Install guide](docs/INSTALL.md)
+[🌐 **Live site**](https://skills-library-omega.vercel.app/) · [🇵🇱 Wersja po polsku](README.pl.md) · [📄 Full catalog](CATALOG.md) · [🤖 llms.txt](llms.txt) · [📊 JSON API](data/catalog.json) · [📖 Install guide](docs/INSTALL.md)
 
 ---
 
@@ -43,7 +43,7 @@ Skills Library fixes that:
 # 1. Browse the website locally (no npm install, no build step)
 npm run dev        # python3 -m http.server 4173 --bind 0.0.0.0
 # open http://localhost:4173 — or use the live site:
-# https://rejson59.github.io/skills-library/
+# https://skills-library-omega.vercel.app/
 
 # 2. Install one skill into your agent
 npx skills add https://github.com/anthropics/skills/tree/main/skills/pdf
@@ -155,7 +155,7 @@ The [weekly workflow](.github/workflows/update-catalog.yml) runs the same script
 
 ## Deploy the site
 
-It is a static directory: GitHub Pages, Vercel, Netlify, Cloudflare Pages or `python3 -m http.server` all work. See [`docs/DEPLOY.md`](docs/DEPLOY.md). No secrets, no database, no telemetry.
+It is a static directory: GitHub Pages, Vercel, Netlify, Cloudflare Pages or `python3 -m http.server` all work. The live deployment runs on Vercel at <https://skills-library-omega.vercel.app/>; GitHub Pages goes live once this branch lands on `main`. See [`docs/DEPLOY.md`](docs/DEPLOY.md). No secrets, no database, no telemetry.
 
 ---
 
