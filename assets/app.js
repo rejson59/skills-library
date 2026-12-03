@@ -100,7 +100,7 @@
       openCollection: 'Otwórz repozytorium', viewSource: 'Źródło SKILL.md', tools: 'Narzędzia', scripts: 'Skrypty', size: 'Rozmiar',
       skillCountLabel: 'Unikalne skille', fileCountLabel: 'Ścieżki SKILL.md', directory: 'Katalog / lista',
       showing: 'wyświetlano {shown} z {total}', loadMore: 'Pokaż więcej ↓',
-      resultsHidden: '{n} aktywne filtry', dataMissing: 'Nie udało się wczytać katalogu',
+      resultsHidden: '{n} aktywne filtry', resultsHiddenOne: '1 aktywny filtr', dataMissing: 'Nie udało się wczytać katalogu',
       dataMissingBody: 'Przeglądarka nie mogła wczytać data/catalog.js ani data/catalog.json. Sprawdź, czy pliki są obok index.html i czy nie blokuje ich rozszerzenie lub iframe.',
       dataMissingHint: 'Lokalnie: uruchom npm run dev i otwieraj stronę przez serwer developerski, nie jako plik z dysku.',
       retry: 'Spróbuj ponownie', random: 'Losowy skill', suggestions: 'Spróbuj:', loading: 'Wczytywanie katalogu…',
@@ -149,7 +149,7 @@
       openCollection: 'Open repository', viewSource: 'SKILL.md source', tools: 'Tools', scripts: 'Scripts', size: 'Size',
       skillCountLabel: 'Unique skills', fileCountLabel: 'SKILL.md paths', directory: 'Directory / list',
       showing: 'showing {shown} of {total}', loadMore: 'Load more ↓',
-      resultsHidden: '{n} active filters', dataMissing: 'The catalog could not be loaded',
+      resultsHidden: '{n} active filters', resultsHiddenOne: '1 active filter', dataMissing: 'The catalog could not be loaded',
       dataMissingBody: 'The browser could not load data/catalog.js or data/catalog.json. Make sure they sit next to index.html and are not blocked by an extension or iframe sandbox.',
       dataMissingHint: 'Locally: run npm run dev and open the dev server URL instead of opening the file from disk.',
       retry: 'Try again', random: 'Random skill', suggestions: 'Try:', loading: 'Loading the catalog…',
@@ -442,7 +442,9 @@
         : t('resultsPacks', { n: fmt(count) });
     const sortKeys = { relevance: 'sortRelevance', stars: 'sortStars', freshness: 'sortFresh', skillCount: 'sortSkills', name: 'sortName' };
     const mode = t(sortKeys[state.sort] || 'sortRelevance');
-    const hidden = activeFilterCount() ? ` · <span style="color:var(--faint)">${esc(t('resultsHidden', { n: activeFilterCount() }))}</span>` : '';
+    const filterCount = activeFilterCount();
+    const hiddenLabel = filterCount === 1 ? t('resultsHiddenOne') : t('resultsHidden', { n: filterCount });
+    const hidden = filterCount ? ` · <span style="color:var(--faint)">${esc(hiddenLabel)}</span>` : '';
     const pagination = shown < count ? ` · <span style="color:var(--faint)">${esc(t('showing', { shown: fmt(shown), total: fmt(count) }))}</span>` : '';
     $('#resultMeta').innerHTML = `${esc(noun)}${pagination} <span style="color:var(--faint)">${esc(t('sortedBy', { mode }))}</span>${hidden}`;
   }
