@@ -9,6 +9,7 @@
     "start": "python3 -m http.server 4173 --bind 0.0.0.0",
     "update": "python3 scripts/build_catalog.py",
     "validate": "python3 scripts/validate_catalog.py",
+    "check": "python3 scripts/check_site.py && python3 scripts/validate_catalog.py",
     "query": "python3 scripts/query_catalog.py"
   },
   "engines": {

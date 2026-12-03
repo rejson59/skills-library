@@ -2566,7 +2566,7 @@
       "license_note": null
     },
     {
-      "repo": "irinabuht12-oss/marketing-skills",
+      "repo": "Ryze-AI-Adgent/marketing-engineering-skills",
       "category": "business",
       "tags": [
         "marketing",
@@ -2577,8 +2577,8 @@
       "tier": "curated",
       "maxSkills": 10,
       "picks": [],
-      "note": null,
-      "note_pl": null,
+      "note": "Marketing and growth skills for agents, maintained by Ryze AI.",
+      "note_pl": "Skille marketingowe i growth dla agentów, utrzymywane przez Ryze AI.",
       "packs": [],
       "license_note": "No LICENSE detected in the GitHub API response."
     },

@@ -4,9 +4,56 @@
 (() => {
   'use strict';
 
-  const CAT = window.__SKILLS_LIBRARY__;
+  let CAT = window.__SKILLS_LIBRARY__;
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+  /* Storage and History can both throw inside sandboxed iframes and on file://.
+     Never let that take the whole page down — fall back to memory. */
+  const store = (() => {
+    const memory = new Map();
+    let usable = true;
+    try {
+      const probe = '__sl_probe__';
+      window.localStorage.setItem(probe, '1');
+      window.localStorage.removeItem(probe);
+    } catch { usable = false; }
+    return {
+      get(key) {
+        if (usable) {
+          try { return window.localStorage.getItem(key); } catch { usable = false; }
+        }
+        return memory.has(key) ? memory.get(key) : null;
+      },
+      set(key, value) {
+        memory.set(key, value);
+        if (!usable) return;
+        try { window.localStorage.setItem(key, value); } catch { usable = false; }
+      },
+    };
+  })();
+
+  function replaceURL(url) {
+    try {
+      history.replaceState(null, '', url);
+    } catch {
+      /* Sandboxed iframe or file:// — deep links still work on load, just not rewritten. */
+    }
+  }
+
+  function readSaved() {
+    try {
+      const raw = store.get('sl-saved');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : []);
+    } catch { return new Set(); }
+  }
+
+  function systemTheme() {
+    try {
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    } catch { return 'dark'; }
+  }
 
   const I18N = {
     pl: {
@@ -53,7 +100,10 @@
       openCollection: 'Otwórz repozytorium', viewSource: 'Źródło SKILL.md', tools: 'Narzędzia', scripts: 'Skrypty', size: 'Rozmiar',
       skillCountLabel: 'Unikalne skille', fileCountLabel: 'Ścieżki SKILL.md', directory: 'Katalog / lista',
       showing: 'wyświetlano {shown} z {total}', loadMore: 'Pokaż więcej ↓',
-      resultsHidden: 'Ukryto {n} wyników przez filtry', dataMissing: 'Brak danych katalogu', dataMissingBody: 'Wygeneruj data/catalog.js poleceniem: python3 scripts/build_catalog.py',
+      resultsHidden: 'Ukryto {n} wyników przez filtry', dataMissing: 'Nie udało się wczytać katalogu',
+      dataMissingBody: 'Przeglądarka nie mogła wczytać data/catalog.js ani data/catalog.json. Sprawdź, czy pliki są obok index.html i czy nie blokuje ich rozszerzenie lub iframe.',
+      dataMissingHint: 'Lokalnie: uruchom npm run dev i otwieraj stronę przez serwer developerski, nie jako plik z dysku.',
+      retry: 'Spróbuj ponownie', random: 'Losowy skill', suggestions: 'Spróbuj:', loading: 'Wczytywanie katalogu…',
     },
     en: {
       brandTag: 'open-source index for AI agents',
@@ -99,7 +149,10 @@
       openCollection: 'Open repository', viewSource: 'SKILL.md source', tools: 'Tools', scripts: 'Scripts', size: 'Size',
       skillCountLabel: 'Unique skills', fileCountLabel: 'SKILL.md paths', directory: 'Directory / list',
       showing: 'showing {shown} of {total}', loadMore: 'Load more ↓',
-      resultsHidden: '{n} results hidden by filters', dataMissing: 'Catalog data missing', dataMissingBody: 'Generate data/catalog.js with: python3 scripts/build_catalog.py',
+      resultsHidden: '{n} results hidden by filters', dataMissing: 'The catalog could not be loaded',
+      dataMissingBody: 'The browser could not load data/catalog.js or data/catalog.json. Make sure they sit next to index.html and are not blocked by an extension or iframe sandbox.',
+      dataMissingHint: 'Locally: run npm run dev and open the dev server URL instead of opening the file from disk.',
+      retry: 'Try again', random: 'Random skill', suggestions: 'Try:', loading: 'Loading the catalog…',
     },
   };
 
@@ -108,12 +161,12 @@
   };
 
   const state = {
-    lang: localStorage.getItem('sl-lang') || 'pl',
-    theme: localStorage.getItem('sl-theme') || 'dark',
+    lang: store.get('sl-lang') || 'pl',
+    theme: store.get('sl-theme') || systemTheme(),
     view: 'skills', q: '', category: 'all', sort: 'relevance',
     ...defaults,
     packFilter: null, packFilterLabel: null,
-    saved: new Set(JSON.parse(localStorage.getItem('sl-saved') || '[]')),
+    saved: readSaved(),
     open: null,
     visible: 60, _loadingMore: false,
   };
@@ -125,10 +178,14 @@
 
   const skillById = new Map();
   const collectionById = new Map();
-  if (CAT) {
-    CAT.skills.forEach((s) => skillById.set(s.id, s));
-    CAT.collections.forEach((c) => collectionById.set(c.id, c));
+
+  function indexData(data) {
+    skillById.clear();
+    collectionById.clear();
+    data.skills.forEach((s) => skillById.set(s.id, s));
+    data.collections.forEach((c) => collectionById.set(c.id, c));
   }
+  if (CAT) indexData(CAT);
 
   function t(key, vars) {
     let text = (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
@@ -403,6 +460,7 @@
       html += `<div class="load-more"><button class="btn" type="button" data-action="load-more">${esc(t('loadMore'))}</button></div>`;
     }
     cards.innerHTML = html;
+    cards.setAttribute('aria-busy', 'false');
     $('#empty').hidden = rows.length > 0;
     renderResultMeta(rows.length, shown.length);
   }
@@ -449,10 +507,15 @@
 
   function updateControls() {
     document.documentElement.dataset.theme = state.theme;
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) themeColor.setAttribute('content', state.theme === 'dark' ? '#0b0d17' : '#f6f7fb');
     $('#searchInput').value = state.q;
     $('#sortSelect').value = state.sort;
     $('#clearSearch').hidden = !state.q;
+    $('#savedCount').textContent = state.saved.size ? String(state.saved.size) : '';
   }
+
+  const FLAG_KEYS = ['official', 'clearLicense', 'curatedOnly', 'hideReview', 'savedOnly'];
 
   function updateURL() {
     const p = new URLSearchParams();
@@ -461,9 +524,12 @@
     if (state.category !== 'all') p.set('cat', state.category);
     if (state.sort !== 'relevance') p.set('sort', state.sort);
     if (state.lang !== 'pl') p.set('lang', state.lang);
+    FLAG_KEYS.forEach((key) => {
+      if (state[key] !== defaults[key]) p.set(key, state[key] ? '1' : '0');
+    });
     if (state.open) p.set(state.open.type, state.open.id);
     const qs = p.toString();
-    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+    replaceURL(location.pathname + (qs ? '?' + qs : '') + location.hash);
   }
 
   function readURL() {
@@ -473,6 +539,11 @@
     state.view = ['skills', 'collections', 'packs', 'guide'].includes(p.get('view')) ? p.get('view') : 'skills';
     state.category = p.get('cat') || 'all';
     state.sort = ['relevance', 'stars', 'freshness', 'skillCount', 'name'].includes(p.get('sort')) ? p.get('sort') : 'relevance';
+    FLAG_KEYS.forEach((key) => {
+      const raw = p.get(key);
+      if (raw === '1') state[key] = true;
+      else if (raw === '0') state[key] = false;
+    });
     if (p.get('skill')) pendingDrawer = { type: 'skill', id: p.get('skill') };
     else if (p.get('collection')) pendingDrawer = { type: 'collection', id: p.get('collection') };
   }
@@ -631,15 +702,36 @@
     if (view === 'guide') $('#guidePanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  function randomSkill() {
+    const pool = state.view === 'skills' ? filterSkills() : [];
+    const source = pool.length ? pool : CAT.skills;
+    if (!source.length) return;
+    const pick = source[Math.floor(Math.random() * source.length)];
+    if (!pick) return;
+    openDrawer(pick.id, 'skill');
+  }
+
+  function useSuggestion(text) {
+    state.q = text;
+    state.packFilter = null;
+    state.packFilterLabel = null;
+    if (state.view !== 'skills') state.view = 'skills';
+    render();
+    $('#searchInput').focus();
+    $('#workspace').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   function handleAction(btn) {
     const action = btn.dataset.action;
     const id = btn.dataset.id;
     if (action === 'load-more') { state._loadingMore = true; state.visible += 60; render(); return; }
+    if (action === 'random') { randomSkill(); return; }
+    if (action === 'retry') { location.reload(); return; }
     if (action === 'detail' || action === 'drawer-skill') { openDrawer(id, btn.dataset.type === 'collection' ? 'collection' : 'skill'); return; }
     if (action === 'save') {
       const key = collectionById.has(id) && !skillById.has(id) ? 'collection:' + id : id;
       if (state.saved.has(key)) state.saved.delete(key); else state.saved.add(key);
-      localStorage.setItem('sl-saved', JSON.stringify([...state.saved]));
+      store.set('sl-saved', JSON.stringify([...state.saved]));
       showToast(state.saved.has(key) ? t('saved') : t('save'));
       render();
       if (state.open) openDrawer(state.open.id, state.open.type);
@@ -679,8 +771,16 @@
     $$('.tab').forEach((btn) => btn.addEventListener('click', () => setView(btn.dataset.view)));
     $('#resetBtn').addEventListener('click', resetFilters);
     $('#emptyReset').addEventListener('click', resetFilters);
-    $('#langBtn').addEventListener('click', () => { state.lang = state.lang === 'pl' ? 'en' : 'pl'; localStorage.setItem('sl-lang', state.lang); render(); });
-    $('#themeBtn').addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; localStorage.setItem('sl-theme', state.theme); render(); });
+    if ($('#randomBtn')) $('#randomBtn').addEventListener('click', randomSkill);
+    $$('[data-suggest]').forEach((btn) => btn.addEventListener('click', () => useSuggestion(btn.dataset.suggest)));
+    if ($('#backTop')) $('#backTop').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    window.addEventListener('scroll', () => {
+      const y = window.scrollY || document.documentElement.scrollTop || 0;
+      document.body.classList.toggle('scrolled', y > 40);
+      if ($('#backTop')) $('#backTop').classList.toggle('show', y > 900);
+    }, { passive: true });
+    $('#langBtn').addEventListener('click', () => { state.lang = state.lang === 'pl' ? 'en' : 'pl'; store.set('sl-lang', state.lang); render(); });
+    $('#themeBtn').addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; store.set('sl-theme', state.theme); render(); });
     $('#installLink').addEventListener('click', (e) => { e.preventDefault(); setView('guide'); });
     $('.hero-cta a[href="#workspace"]').addEventListener('click', () => { if (state.view !== 'skills') { state.view = 'skills'; render(); } });
     $('#drawerClose').addEventListener('click', closeDrawer);
@@ -701,28 +801,90 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); $('#searchInput').focus(); }
       if (e.key === 'Escape' && state.open) closeDrawer();
+      if (e.key === 'Tab' && state.open) {
+        const focusables = $$('#drawer button, #drawer a[href], #drawer input, #drawer [tabindex]:not([tabindex="-1"])')
+          .filter((el) => !el.disabled && el.offsetParent !== null);
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
     });
     window.addEventListener('popstate', () => { readURL(); render(); });
   }
 
-  function init() {
-    readURL();
-    if (!CAT) {
-      applyI18n();
-      $('#cards').innerHTML = `<div class="empty"><h3>${esc(t('dataMissing'))}</h3><p>${esc(t('dataMissingBody'))}</p></div>`;
-      bindEvents();
-      return;
-    }
-    renderStats();
-    renderAgentRows();
-    renderGuideCommands();
-    bindEvents();
-    render();
-    if (pendingDrawer && (skillById.has(pendingDrawer.id) || collectionById.has(pendingDrawer.id))) {
-      openDrawer(pendingDrawer.id, pendingDrawer.type);
-      pendingDrawer = null;
-    }
+  function applyTheme() {
+    document.documentElement.dataset.theme = state.theme;
   }
 
-  init();
+  function renderDataError() {
+    const cards = $('#cards');
+    if (!cards) return;
+    cards.innerHTML = `<div class="data-error" role="alert">
+      <div class="data-error-icon" aria-hidden="true">⚠</div>
+      <h3>${esc(t('dataMissing'))}</h3>
+      <p>${esc(t('dataMissingBody'))}</p>
+      <pre><code>python3 scripts/build_catalog.py</code></pre>
+      <div class="data-error-actions">
+        <button class="btn primary" type="button" data-action="retry">${esc(t('retry'))}</button>
+        <a class="btn" href="data/catalog.json" target="_blank" rel="noopener noreferrer">catalog.json ↗</a>
+        <a class="btn" href="https://github.com/rejson59/skills-library" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </div>
+      <p class="data-error-hint">${esc(t('dataMissingHint'))}</p>
+    </div>`;
+    const empty = $('#empty');
+    if (empty) empty.hidden = true;
+  }
+
+  async function loadCatalogFromJSON() {
+    if (typeof fetch !== 'function') return false;
+    try {
+      const res = await fetch('data/catalog.json', { cache: 'force-cache' });
+      if (!res.ok) return false;
+      const data = await res.json();
+      if (!data || !Array.isArray(data.skills) || !Array.isArray(data.collections)) return false;
+      CAT = data;
+      window.__SKILLS_LIBRARY__ = data;
+      indexData(data);
+      return true;
+    } catch { return false; }
+  }
+
+  function start() {
+    applyTheme();
+    readURL();
+    applyI18n();
+
+    // A failed catalog.js used to leave a blank page: try the raw JSON once, then explain.
+    const boot = async () => {
+      if (!CAT && !(await loadCatalogFromJSON())) {
+        bindEvents();
+        renderDataError();
+        return;
+      }
+      renderStats();
+      renderAgentRows();
+      renderGuideCommands();
+      bindEvents();
+      render();
+      if (pendingDrawer && (skillById.has(pendingDrawer.id) || collectionById.has(pendingDrawer.id))) {
+        openDrawer(pendingDrawer.id, pendingDrawer.type);
+        pendingDrawer = null;
+      }
+    };
+
+    boot().catch((err) => {
+      console.error('Skills Library failed to start', err);
+      bindEvents();
+      renderDataError();
+    });
+  }
+
+  try {
+    start();
+  } catch (err) {
+    console.error('Skills Library failed to start', err);
+    try { renderDataError(); } catch { /* nothing left to do */ }
+  }
 })();

@@ -47,7 +47,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 API = "https://api.github.com"
-NOW = dt.datetime.now(dt.timezone.utc)
+def _build_now() -> dt.datetime:
+    """Honour SOURCE_DATE_EPOCH so rebuilds are reproducible across clocks."""
+    epoch = os.environ.get("SOURCE_DATE_EPOCH", "").strip()
+    if epoch.isdigit():
+        return dt.datetime.fromtimestamp(int(epoch), dt.timezone.utc)
+    return dt.datetime.now(dt.timezone.utc)
+
+
+NOW = _build_now()
 TODAY = NOW.date().isoformat()
 
 PERMISSIVE = {"MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "CC0-1.0", "Unlicense", "MPL-2.0"}
@@ -578,20 +586,32 @@ def build_collections(config: dict, discovered: dict[str, dict], trees: dict[str
     curated_repos = set(by_repo)
     exclude = set(config.get("excludeFromDiscovery", []))
     auto: list[dict] = []
+    skipped: dict[str, int] = {}
     for repo, meta in discovered.items():
-        if repo in curated_repos or repo in exclude:
-            continue
+        reason = None
         tree = trees.get(repo)
-        if not tree or not tree["folders"] or not looks_like_skills(meta):
-            continue
-        if meta["archived"] or meta["fork"] or meta["stars"] < 2000:
-            continue
-        days = days_since(meta["pushedAt"]) or 9999
-        if days > 730:
+        if repo in curated_repos:
+            reason = "curated"
+        elif repo in exclude:
+            reason = "excluded"
+        elif not tree or not tree["folders"]:
+            reason = "no skill folders"
+        elif not looks_like_skills(meta):
+            reason = "not skill-shaped"
+        elif meta["archived"] or meta["fork"]:
+            reason = "archived or fork"
+        elif meta["stars"] < 2000:
+            reason = "under 2000 stars"
+        else:
+            days = days_since(meta["pushedAt"])
+            if days is None or days > 730:
+                reason = "stale over 2 years"
+        if not reason and license_info(meta, tree["licenseFiles"])["status"] == "unknown":
+            reason = "license unknown"
+        if reason:
+            skipped[reason] = skipped.get(reason, 0) + 1
             continue
         lic = license_info(meta, tree["licenseFiles"])
-        if lic["status"] == "unknown":
-            continue
         c = make_collection(
             meta, tree, lic,
             category=guess_category(meta), tags=["auto-discovered", "community"],
@@ -606,6 +626,8 @@ def build_collections(config: dict, discovered: dict[str, dict], trees: dict[str
         auto.append(c)
     auto.sort(key=lambda x: -x["stars"])
     auto = auto[:120]
+    detail = ", ".join(f"{k}: {v}" for k, v in sorted(skipped.items(), key=lambda kv: -kv[1]))
+    log(f"auto-discovery kept {len(auto)} collections; skipped {sum(skipped.values())} ({detail})")
     collections = list(by_repo.values()) + auto
     return collections, by_repo
 

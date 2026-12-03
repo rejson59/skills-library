@@ -2,7 +2,7 @@
 
 **Otwarty, powtarzalny katalog najlepszych open-source'owych skilli agentowych (`SKILL.md`) z GitHuba + szybka, dwujęzyczna strona, żeby naprawdę ich używać w swoim agencie AI.**
 
-[🇬🇧 English version](README.md) · [📄 Pełny katalog](CATALOG.md) · [🤖 llms.txt](llms.txt) · [📊 JSON API](data/catalog.json) · [🌐 Strona](index.html) · [📖 Instalacja](docs/INSTALL.md)
+[🌐 **Strona na żywo**](https://rejson59.github.io/skills-library/) · [🇬🇧 English version](README.md) · [📄 Pełny katalog](CATALOG.md) · [🤖 llms.txt](llms.txt) · [📊 JSON API](data/catalog.json) · [📖 Instalacja](docs/INSTALL.md)
 
 ---
 
@@ -19,6 +19,7 @@ Skills Library rozwiązuje ten problem:
 - 📦 **Pakiety startowe**: gotowe zestawy dla solidnego agenta kodującego, frontendu, dokumentów, security, researchu danych, produktu i oficjalnych zestawów dostawców.
 - 🤖 **Dane dla maszyn**: `data/catalog.json`, `data/catalog.js`, `data/discovered.json`, `llms.txt` i JSON Schema. Samo repo jest też instalowalnym skillem: [`skills/skill-finder`](skills/skill-finder/SKILL.md).
 - 🌍 **Dwa języki, zero zależności**: strona to czysty HTML/CSS/JS z PL/EN, trybem ciemnym/jasnym, wyszukiwaniem, filtrami, zapisanymi skillami, deep linkami i komendami instalacji jednym kliknięciem.
+- 🧱 **Odporna z założenia**: każdy filtr i otwarty panel są w URL-u, awaria `localStorage`/`history` przełącza się na pamięć, a brakujący `catalog.js` jest doczytywany z `catalog.json` z czytelnym komunikatem zamiast pustej strony.
 
 > Indeksujemy metadane i linkujemy do oryginałów — **nie kopiujemy** cudzych treści skilli do tego repozytorium. Każdy projekt zachowuje swoją licencję i autorstwo.
 
@@ -29,7 +30,7 @@ Skills Library rozwiązuje ten problem:
 | Repozytoria | Pliki `SKILL.md` | Unikalne foldery skilli | Kolekcje kuratowane | Zaindeksowane skille | Wygenerowano |
 | ---: | ---: | ---: | ---: | ---: | --- |
 <!-- STATS:START -->
-| 472 | 108,698 | 93,362 | 124 | 976 | 2026-11-25 |
+| 472 | 109,736 | 94,194 | 124 | 966 | 2026-11-25 |
 <!-- STATS:END -->
 
 *„Pliki SKILL.md" liczą każdą ścieżkę, także kopie w kilku folderach agentów. „Unikalne foldery" deduplikują po nazwie folderu w jednym repozytorium. Zobacz [metodykę](docs/METHODOLOGY.md).*
@@ -40,8 +41,9 @@ Skills Library rozwiązuje ten problem:
 
 ```bash
 # 1. Uruchom stronę lokalnie (bez npm install i bez builda)
-python3 -m http.server 4173 --bind 0.0.0.0
-# otwórz http://localhost:4173
+npm run dev        # python3 -m http.server 4173 --bind 0.0.0.0
+# otwórz http://localhost:4173 — albo wejdź na stronę na żywo:
+# https://rejson59.github.io/skills-library/
 
 # 2. Zainstaluj jeden skill
 npx skills add https://github.com/anthropics/skills/tree/main/skills/pdf
@@ -60,7 +62,7 @@ python3 scripts/install.py search "pdf"
 
 ## Co dostajesz
 
-1. **Przeszukiwalną stronę** — [`index.html`](index.html): full-text, filtry kategorii/licencji/oficjalności, sortowanie, zapisane skille, panel szczegółów z czterema wariantami instalacji, pakiety startowe, PL/EN, dark/light, deep linki (`?q=pdf&view=skills&lang=pl`) i macierz kompatybilności agentów.
+1. **Przeszukiwalną stronę** — [`index.html`](index.html): full-text, filtry kategorii/licencji/oficjalności, sortowanie, zapisane skille, przycisk losowego skilla, panel szczegółów z czterema wariantami instalacji, pakiety startowe, PL/EN, motyw zgodny z systemem, w pełni współdzielony stan w URL-u (`?q=pdf&cat=documents&official=1&lang=en`), podgląd OG, JSON-LD, `sitemap.xml`, `robots.txt`, manifest PWA i macierz kompatybilności agentów. Strona działa też w iframe bez `allow-same-origin` i przy zablokowanym `localStorage` — każda awaria ma widoczny fallback.
 2. **Prawdziwą awesome-listę** — [`CATALOG.md`](CATALOG.md): wybór redakcji, każda kuratowana kolekcja z uzasadnieniem oraz repozytoria znalezione automatycznie.
 3. **API danych dla agentów** — [`data/catalog.json`](data/catalog.json), helper `scripts/query_catalog.py`, [`llms.txt`](llms.txt) i [`data/schema.json`](data/schema.json).
 4. **Skill-finder** — zainstaluj [`skills/skill-finder`](skills/skill-finder/SKILL.md), a Twój agent najpierw sprawdzi ten katalog, zanim odpowie „jak to zrobić?".

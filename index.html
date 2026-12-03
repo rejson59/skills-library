@@ -9,11 +9,41 @@
   <meta property="og:title" content="Skills Library — najlepsze open-source skille dla agentów AI">
   <meta property="og:description" content="Zweryfikowany katalog skilli SKILL.md z GitHuba: wyszukiwanie, licencje, pakiety startowe i komendy instalacji.">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Skills Library">
+  <meta property="og:url" content="https://rejson59.github.io/skills-library/">
+  <meta property="og:image" content="https://rejson59.github.io/skills-library/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Skills Library — najlepsze open-source skille dla agentów AI">
+  <meta name="twitter:description" content="Zweryfikowany katalog skilli SKILL.md z GitHuba: wyszukiwanie, licencje, pakiety startowe i komendy instalacji.">
+  <meta name="twitter:image" content="https://rejson59.github.io/skills-library/assets/og.png">
+  <link rel="canonical" href="https://rejson59.github.io/skills-library/">
   <title>Skills Library — katalog najlepszych skilli dla agentów AI</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="manifest" href="site.webmanifest">
   <link rel="stylesheet" href="assets/styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Dataset",
+    "name": "Skills Library",
+    "description": "Open, reproducible index of Agent Skills (SKILL.md) published on GitHub, with licenses, categories and install commands.",
+    "url": "https://rejson59.github.io/skills-library/",
+    "license": "https://opensource.org/licenses/MIT",
+    "isAccessibleForFree": true,
+    "creator": { "@type": "Person", "name": "rejson59", "url": "https://github.com/rejson59" },
+    "distribution": [
+      { "@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://rejson59.github.io/skills-library/data/catalog.json" }
+    ]
+  }
+  </script>
 </head>
 <body>
+  <a class="skip-link" href="#workspace">Przejdź do katalogu / Skip to catalog</a>
   <div class="ambient" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="grid"></span></div>
 
   <header class="topbar">
@@ -80,16 +110,17 @@
 
     <section id="workspace" class="workspace">
       <div class="view-tabs" role="tablist" aria-label="Catalog views">
-        <button class="tab active" data-view="skills" role="tab" aria-selected="true"><span data-i18n="viewSkills">Skille</span><span class="tab-count" id="countSkills"></span></button>
-        <button class="tab" data-view="collections" role="tab" aria-selected="false"><span data-i18n="viewCollections">Kolekcje</span><span class="tab-count" id="countCollections"></span></button>
-        <button class="tab" data-view="packs" role="tab" aria-selected="false"><span data-i18n="viewPacks">Pakiety startowe</span><span class="tab-count" id="countPacks"></span></button>
-        <button class="tab" data-view="guide" role="tab" aria-selected="false"><span data-i18n="viewGuide">Jak używać</span></button>
+        <button class="tab active" data-view="skills" role="tab" aria-selected="true" aria-controls="resultsArea"><span data-i18n="viewSkills">Skille</span><span class="tab-count" id="countSkills"></span></button>
+        <button class="tab" data-view="collections" role="tab" aria-selected="false" aria-controls="resultsArea"><span data-i18n="viewCollections">Kolekcje</span><span class="tab-count" id="countCollections"></span></button>
+        <button class="tab" data-view="packs" role="tab" aria-selected="false" aria-controls="resultsArea"><span data-i18n="viewPacks">Pakiety startowe</span><span class="tab-count" id="countPacks"></span></button>
+        <button class="tab" data-view="guide" role="tab" aria-selected="false" aria-controls="guidePanel"><span data-i18n="viewGuide">Jak używać</span></button>
       </div>
 
       <div id="toolbar" class="toolbar">
         <div class="toolbar-row">
           <div id="categoryChips" class="chips" role="group" aria-label="Categories"></div>
           <div class="toolbar-controls">
+            <button id="randomBtn" class="btn btn-ghost" type="button" data-i18n="random">Losowy skill</button>
             <label class="select-wrap"><span class="sr-only" data-i18n="sortLabel">Sortuj</span>
               <select id="sortSelect" aria-label="Sort">
                 <option value="relevance" data-i18n="sortRelevance">Trafność</option>
@@ -113,11 +144,25 @@
 
       <div id="resultsArea">
         <div class="results-head"><div id="resultMeta" aria-live="polite"></div><div class="results-actions"><button id="resetBtn" class="text-link" type="button" data-i18n="reset">Wyczyść filtry</button></div></div>
-        <div id="cards" class="cards"></div>
+        <div id="cards" class="cards" aria-busy="true">
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+        </div>
         <div id="empty" class="empty" hidden>
           <div class="empty-illustration">⌕</div>
           <h3 data-i18n="noResults">Nic nie znaleziono</h3>
           <p data-i18n="noResultsHint">Spróbuj innego zapytania, wyłącz filtry albo przejrzyj kolekcje.</p>
+          <div class="suggest-row" aria-label="Suggested searches">
+            <span data-i18n="suggestions">Spróbuj:</span>
+            <button type="button" class="suggest" data-suggest="pdf">pdf</button>
+            <button type="button" class="suggest" data-suggest="security">security</button>
+            <button type="button" class="suggest" data-suggest="react">react</button>
+            <button type="button" class="suggest" data-suggest="tdd">tdd</button>
+          </div>
           <button class="btn" id="emptyReset" type="button" data-i18n="reset">Wyczyść filtry</button>
         </div>
       </div>
@@ -200,10 +245,11 @@ python3 scripts/query_catalog.py install anthropics/skills/pdf</code></pre></div
     <div id="drawerBody" class="drawer-body"></div>
   </aside>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <button id="backTop" class="back-top" type="button" aria-label="Back to top">↑</button>
 
   <noscript><div class="noscript" data-i18n="noscript">Ta strona potrzebuje JavaScriptu do wyszukiwania. Pełna lista jest dostępna w CATALOG.md i data/catalog.json.</div></noscript>
 
-  <script src="data/catalog.js"></script>
-  <script src="assets/app.js"></script>
+  <script src="data/catalog.js" defer></script>
+  <script src="assets/app.js" defer></script>
 </body>
 </html>

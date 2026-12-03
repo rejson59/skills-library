@@ -25,5 +25,7 @@ jobs:
               json.loads(p.read_text(encoding='utf-8'))
               print('ok', p)
           PY
+      - name: Check website assets, catalog parity and i18n
+        run: python3 scripts/check_site.py
       - name: Check website JavaScript
         run: node --check assets/app.js

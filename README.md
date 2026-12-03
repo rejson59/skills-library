@@ -2,7 +2,7 @@
 
 **The open, reproducible index of the best open-source Agent Skills (`SKILL.md`) on GitHub — plus a fast, bilingual website to actually use them in your AI agents.**
 
-[🇵🇱 Wersja po polsku](README.pl.md) · [📄 Full catalog](CATALOG.md) · [🤖 llms.txt](llms.txt) · [📊 JSON API](data/catalog.json) · [🌐 Website](index.html) · [📖 Install guide](docs/INSTALL.md)
+[🌐 **Live site**](https://rejson59.github.io/skills-library/) · [🇵🇱 Wersja po polsku](README.pl.md) · [📄 Full catalog](CATALOG.md) · [🤖 llms.txt](llms.txt) · [📊 JSON API](data/catalog.json) · [📖 Install guide](docs/INSTALL.md)
 
 ---
 
@@ -19,6 +19,7 @@ Skills Library fixes that:
 - 📦 **Starter packs.** Ready-made bundles for a solid coding agent, frontend, documents, security, data research, product work and official vendor sets.
 - 🤖 **Machine-readable.** `data/catalog.json`, `data/catalog.js`, `data/discovered.json`, `llms.txt` and a JSON Schema. The repo itself is also an installable skill: [`skills/skill-finder`](skills/skill-finder/SKILL.md).
 - 🌍 **Two languages, zero dependencies.** The website is plain HTML/CSS/JS with Polish/English, dark/light mode, search, filters, saved skills, deep links and one-click install commands.
+- 🧱 **Resilient by default.** Every filter and the open drawer live in the URL, `localStorage`/`history` failures fall back to memory, and a missing `catalog.js` is retried from `catalog.json` with a readable error panel instead of a blank page.
 
 > We index metadata and link to upstream files — we do **not** copy other people's skill bodies into this repository. Every upstream project keeps its own license and attribution.
 
@@ -29,7 +30,7 @@ Skills Library fixes that:
 | Repos scanned | `SKILL.md` files | Unique skill folders | Curated collections | Indexed skills | Generated |
 | ---: | ---: | ---: | ---: | ---: | --- |
 <!-- STATS:START -->
-| 472 | 108,698 | 93,362 | 124 | 976 | 2026-11-25 |
+| 472 | 109,736 | 94,194 | 124 | 966 | 2026-11-25 |
 <!-- STATS:END -->
 
 *"SKILL.md files" counts every path, including copies published into several agent folders. "Unique skill folders" deduplicates by folder name within one repository. See [methodology](docs/METHODOLOGY.md).*
@@ -40,8 +41,9 @@ Skills Library fixes that:
 
 ```bash
 # 1. Browse the website locally (no npm install, no build step)
-python3 -m http.server 4173 --bind 0.0.0.0
-# open http://localhost:4173
+npm run dev        # python3 -m http.server 4173 --bind 0.0.0.0
+# open http://localhost:4173 — or use the live site:
+# https://rejson59.github.io/skills-library/
 
 # 2. Install one skill into your agent
 npx skills add https://github.com/anthropics/skills/tree/main/skills/pdf
@@ -68,8 +70,13 @@ Open [`index.html`](index.html) (or serve the repo as a static site). It reads `
 - sort by relevance, stars, freshness, skill count or name,
 - a detail drawer with four install variants, source links, license and review flags,
 - starter packs with a copyable multi-command install script,
-- PL/EN switch, dark/light switch, URL deep links (`?q=pdf&view=skills&lang=pl`),
+- a random-skill button, keyboard shortcuts (`/` search, `Esc` closes the drawer, `Tab` stays inside it),
+- PL/EN switch, dark/light follow the system theme until you override it,
+- fully shareable state in the URL: `?q=pdf&cat=documents&official=1&lang=en&view=collections`,
+- social/OG preview image, JSON-LD dataset metadata, `sitemap.xml`, `robots.txt` and an installable web manifest,
 - a compatibility matrix for agent directories.
+
+The page is sandbox-safe: opening it as a local file, inside an iframe without `allow-same-origin`, or with JavaScript storage blocked still renders the whole catalog, because `localStorage` and `history` are optional and every failure has a visible fallback.
 
 ### 2. A real awesome-list
 [`CATALOG.md`](CATALOG.md) contains the editor's picks, every curated collection with a reason, and the automatically discovered repositories — generated, never stale-by-hand.
@@ -109,7 +116,10 @@ Full details: [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) · Trust model: [`SEC
 
 ```
 ├── index.html                 # static website (no build step)
-├── assets/                    # styles.css + app.js
+├── assets/                    # styles.css, app.js, icons, OG image
+├── site.webmanifest           # installable web app metadata
+├── robots.txt · sitemap.xml   # crawl hints
+├── 404.html                   # styled not-found page
 ├── data/
 │   ├── sources.json           # curated source list + categories + packs   ← edit this
 │   ├── catalog.json           # generated full catalog (the API)
@@ -120,6 +130,7 @@ Full details: [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) · Trust model: [`SEC
 │   ├── build_catalog.py       # reproducible GitHub → catalog pipeline
 │   ├── query_catalog.py       # search/install lookup CLI
 │   ├── install.py             # friendly installer helper
+│   ├── check_site.py          # static site regression checks (assets, i18n, parity)
 │   └── validate_catalog.py    # CI consistency checks
 ├── skills/skill-finder/       # the library as an installable Agent Skill
 ├── docs/                      # install, methodology, API, deployment

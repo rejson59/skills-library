@@ -11,15 +11,27 @@ No build step, no npm dependencies, no server-side code, no environment variable
 └── data/catalog.js   (+ catalog.json for API consumers)
 ```
 
+## Live site
+
+- GitHub Pages: <https://rejson59.github.io/skills-library/>
+- Vercel: see the deployment panel of the `skills-library` project
+
 ## Local / live preview
 
 ```bash
-python3 -m http.server 4173 --bind 0.0.0.0
+npm run dev        # python3 -m http.server 4173 --bind 0.0.0.0
 # http://localhost:4173
 ```
 
 `index.html` also works when opened directly as `file://`, because the site loads
-`data/catalog.js` instead of `fetch()`-ing JSON.
+`data/catalog.js` instead of `fetch()`-ing JSON. If that script is missing, the
+page retries `data/catalog.json` and finally shows a readable error panel with a
+retry button — it never stays blank.
+
+The site is also safe inside sandboxed iframes (preview panes, docs embeds):
+`localStorage` and `history.replaceState` are optional. When either throws, state
+falls back to memory and deep-link rewriting is skipped; rendering, search,
+filters, saving and the drawer keep working.
 
 ## GitHub Pages
 
@@ -71,6 +83,18 @@ rsync -av index.html assets data user@server:/var/www/skills-library/
 `scripts/build_catalog.py` rewrites `data/catalog.js` and `data/catalog.json`.
 Commit those files (or let the weekly workflow do it) and redeploy/revalidate.
 Static hosts usually update instantly; a CDN may need a cache purge.
+
+## Troubleshooting a blank or empty page
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| No styling at all | `assets/styles.css` returned 404 | Deploy from the repository root, keep `assets/` next to `index.html` |
+| Header renders, cards never appear | `data/catalog.js` missing/404 and `data/catalog.json` also blocked | Run `python3 scripts/build_catalog.py`, redeploy both files |
+| "The catalog could not be loaded" panel | Data files unreachable (CSP, extension, wrong base path) | Check the Network tab for `catalog.js`/`catalog.json`; click **Try again** |
+| Data works but clicking filters does nothing | JavaScript blocked by CSP | Allow `assets/app.js`, or serve without a restrictive `script-src` |
+| Empty page in a preview iframe | Preview iframe sandboxes scripts | Open the deployed URL or `http://localhost:4173` directly |
+
+`GET /data/catalog.json` and `GET /data/catalog.js` must both return `200`.
 
 ## Checklist
 
