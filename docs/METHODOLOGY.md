@@ -128,7 +128,17 @@ The website can sort by score, stars, freshness, skill count or name instead.
 `data/discovered.json`, `CATALOG.md`, `llms.txt` and refreshes the README stats
 blocks. `.github/workflows/update-catalog.yml` runs it weekly and on changes to
 `sources.json` / the script. `scripts/validate_catalog.py` checks IDs, pack
-references, licenses and generated-file consistency in CI.
+references, licenses and generated-file consistency in CI, while
+`scripts/check_site.py` checks the website itself (referenced assets, catalog
+parity, PL/EN translation keys, metadata files, no localhost URLs).
+
+Builds are reproducible across machines with different clocks: set
+`SOURCE_DATE_EPOCH` to pin `generatedAt` and `generatedDate`. The builder also
+logs how many candidate repositories auto-discovery skipped and why
+(`under 2000 stars`, `license unknown`, `stale over 2 years`, …), so a drop in
+`discoveredCollections` is explainable instead of mysterious. A repository
+pushed to today counts as fresh — the old `0 or 9999` fallback wrongly treated
+it as stale.
 
 ## Known limitations
 
